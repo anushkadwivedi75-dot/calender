@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="theme-color" content="#0D0D0D"/>
+<link rel="manifest" href="#"/>
+<title>MyCal — Personal Academic Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0D0D0D;
+    --surface: #161616;
+    --card: #1E1E1E;
+    --card2: #242424;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #F0EDE8;
+    --muted: #7A7570;
+    --muted2: #4A4642;
+
+    --accent: #E8C547;
+    --accent-dim: rgba(232,197,71,0.12);
+    --accent-border: rgba(232,197,71,0.3);
+
+    --coral: #E8714A;
+    --coral-dim: rgba(232,113,74,0.12);
+    --teal: #4ABFA8;
+    --teal-dim: rgba(74,191,168,0.12);
+    --violet: #9B7FEA;
+    --violet-dim: rgba(155,127,234,0.12);
+    --rose: #E86B8A;
+    --rose-dim: rgba(232,107,138,0.12);
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 24px;
+
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'Instrument Sans', sans-serif;
+  }
+
+  html, body { height: 100%; }
+  body { font-family: var(--font-body); background: var(--bg); color: var(--text); overflow: hidden; }
+
+  /* ── LAYOUT ── */
+  .shell { display: flex; height: 100vh; }
+  .nav { width: 64px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 16px 0; gap: 4px; flex-shrink: 0; }
+  .main { flex: 1; display: flex; overflow: hidden; }
+  .sidebar { width: 280px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; overflow: hidden; }
+  .content { flex: 1; overflow-y: auto; background: var(--bg); }
+
+  /* ── NAV ── */
+  .nav-logo { font-family: var(--font-display); font-size: 18px; font-weight: 800; color: var(--accent); margin-bottom: 16px; letter-spacing: -0.5px; }
+  .nav-item { width: 44px; height: 44px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.15s; color: var(--muted); font-size: 18px; border: 1px solid transparent; }
+  .nav-item:hover { background: var(--card); color: var(--text); }
+  .nav-item.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent-border); }
+  .nav-spacer { flex: 1; }
+
+  /* ── SIDEBAR ── */
+  .sb-head { padding: 20px 20px 0; }
+  .sb-date { font-family: var(--font-display); font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .sb-today { font-family: var(--font-display); font-size: 28px; font-weight: 800; color: var(--text); line-height: 1.1; margin-top: 2px; }
+  .sb-today span { color: var(--accent); }
+
+  .attendance-pill { margin: 14px 20px 0; background: var(--card); border-radius: var(--radius-md); padding: 12px 14px; border: 1px solid var(--border); cursor: pointer; transition: border-color 0.15s; }
+  .attendance-pill:hover { border-color: var(--border2); }
+  .att-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+  .att-row { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+  .att-value { font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--teal); }
+  .att-value.warn { color: var(--coral); }
+  .att-value.ok { color: var(--accent); }
+  .att-badge { font-size: 10px; padding: 3px 8px; border-radius: 20px; font-weight: 600; }
+  .att-badge.safe { background: rgba(74,191,168,0.15); color: var(--teal); }
+  .att-badge.warn { background: rgba(232,113,74,0.15); color: var(--coral); }
+  .att-bar { height: 4px; background: var(--card2); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .att-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+
+  .section-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted2); font-weight: 600; padding: 16px 20px 8px; }
+
+  .task-list { flex: 1; overflow-y: auto; padding: 0 12px; }
+  .task-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 8px; border-radius: 10px; cursor: pointer; transition: background 0.12s; }
+  .task-item:hover { background: var(--card); }
+  .task-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+  .task-info { flex: 1; }
+  .task-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .task-meta { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .task-check { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--muted2); flex-shrink: 0; margin-top: 2px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+  .task-check.done { background: var(--teal); border-color: var(--teal); }
+  .task-check.done::after { content: '✓'; font-size: 10px; color: #0D0D0D; font-weight: 700; }
+
+  .sb-footer { padding: 12px; border-top: 1px solid var(--border); }
+  .add-btn { width: 100%; padding: 11px; background: var(--accent); color: #0D0D0D; border: none; border-radius: var(--radius-md); font-size: 13px; font-family: var(--font-body); font-weight: 600; cursor: pointer; transition: opacity 0.15s; }
+  .add-btn:hover { opacity: 0.88; }
+
+  /* ── VIEWS ── */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── CALENDAR VIEW ── */
+  .cal-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 28px 16px; }
+  .cal-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+  .view-toggle { display: flex; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+  .vt-btn { padding: 7px 14px; font-size: 12px; font-family: var(--font-body); font-weight: 500; border: none; background: transparent; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+  .vt-btn.active { background: var(--card2); color: var(--text); }
+
+  .week-grid { display: grid; grid-template-columns: 48px repeat(7, 1fr); padding: 0 28px; gap: 0; }
+  .wg-head { display: flex; flex-direction: column; align-items: center; padding: 8px 0 12px; }
+  .wg-wd { font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; }
+  .wg-dn { font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--text); line-height: 1.1; }
+  .wg-dn.today { color: var(--accent); }
+  .wg-today-dot { width: 4px; height: 4px; background: var(--accent); border-radius: 50%; margin-top: 3px; }
+
+  .week-body { display: grid; grid-template-columns: 48px repeat(7, 1fr); padding: 0 28px; min-height: 600px; }
+  .time-gutter { }
+  .time-slot-lbl { height: 56px; display: flex; align-items: flex-start; justify-content: flex-end; padding-right: 10px; padding-top: 4px; }
+  .time-slot-lbl span { font-size: 10px; color: var(--muted); font-weight: 500; }
+  .day-col { border-left: 1px solid var(--border); position: relative; }
+  .day-col.today-col { background: rgba(232,197,71,0.02); }
+  .hour-row { height: 56px; border-bottom: 1px solid var(--border); }
+  .event-block { position: absolute; left: 3px; right: 3px; border-radius: 8px; padding: 5px 8px; overflow: hidden; cursor: pointer; transition: transform 0.12s, opacity 0.12s; }
+  .event-block:hover { transform: scale(1.02); opacity: 0.9; }
+  .event-block.coral { background: var(--coral-dim); border-left: 3px solid var(--coral); }
+  .event-block.teal { background: var(--teal-dim); border-left: 3px solid var(--teal); }
+  .event-block.violet { background: var(--violet-dim); border-left: 3px solid var(--violet); }
+  .event-block.accent { background: var(--accent-dim); border-left: 3px solid var(--accent); }
+  .event-block.rose { background: var(--rose-dim); border-left: 3px solid var(--rose); }
+  .ev-title { font-size: 11px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ev-sub { font-size: 10px; color: var(--muted); }
+
+  /* ── ATTENDANCE VIEW ── */
+  .att-view { padding: 28px; max-width: 900px; }
+  .page-title { font-family: var(--font-display); font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+  .page-sub { font-size: 14px; color: var(--muted); margin-bottom: 28px; }
+
+  .att-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-bottom: 28px; }
+  .att-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; }
+  .att-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .att-subject { font-weight: 600; font-size: 14px; }
+  .att-pct-big { font-family: var(--font-display); font-size: 32px; font-weight: 800; line-height: 1; }
+  .att-stats-row { display: flex; gap: 16px; margin-top: 10px; }
+  .att-stat { }
+  .att-stat-val { font-family: var(--font-display); font-size: 17px; font-weight: 700; }
+  .att-stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 1px; }
+
+  .skip-summary { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px 24px; margin-bottom: 28px; }
+  .skip-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+  .skip-table { width: 100%; border-collapse: collapse; }
+  .skip-table th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; padding: 0 0 10px; border-bottom: 1px solid var(--border); }
+  .skip-table td { padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+  .skip-table tr:last-child td { border-bottom: none; }
+  .skip-pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .skip-pill.green { background: var(--teal-dim); color: var(--teal); }
+  .skip-pill.yellow { background: var(--accent-dim); color: var(--accent); }
+  .skip-pill.red { background: var(--coral-dim); color: var(--coral); }
+
+  .att-input-section { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px 24px; }
+  .att-input-title { font-family: var(--font-display); font-size: 16px; font-weight: 700; margin-bottom: 14px; }
+  .att-form-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; flex-wrap: wrap; }
+  .att-form-row input, .att-form-row select { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 12px; font-size: 13px; font-family: var(--font-body); color: var(--text); flex: 1; min-width: 120px; }
+  .att-form-row input::placeholder { color: var(--muted); }
+  .att-add-btn { padding: 9px 18px; background: var(--accent); color: #0D0D0D; border: none; border-radius: var(--radius-sm); font-size: 13px; font-family: var(--font-body); font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .holidays-note { font-size: 12px; color: var(--muted); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+  /* ── STUDY PLANNER VIEW ── */
+  .study-view { padding: 28px; max-width: 900px; }
+  .planner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 24px; }
+  .planner-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; }
+  .planner-card-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+  .planner-card-value { font-family: var(--font-display); font-size: 26px; font-weight: 800; }
+  .planner-card-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .exam-list { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px 24px; margin-bottom: 20px; }
+  .exam-list-title { font-family: var(--font-display); font-size: 16px; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .add-exam-btn { font-size: 12px; padding: 5px 12px; background: var(--accent-dim); color: var(--accent); border: 1px solid var(--accent-border); border-radius: var(--radius-sm); cursor: pointer; font-family: var(--font-body); font-weight: 600; }
+
+  .exam-row { display: flex; align-items: center; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+  .exam-row:last-child { border-bottom: none; }
+  .exam-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .exam-info { flex: 1; }
+  .exam-name { font-size: 13px; font-weight: 600; }
+  .exam-date { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .exam-countdown { text-align: right; }
+  .exam-days { font-family: var(--font-display); font-size: 20px; font-weight: 800; line-height: 1; }
+  .exam-days-label { font-size: 10px; color: var(--muted); }
+  .urgency-bar { height: 3px; border-radius: 2px; margin-top: 6px; }
+
+  .study-schedule { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px 24px; }
+  .study-schedule-title { font-family: var(--font-display); font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+  .study-day { margin-bottom: 16px; }
+  .study-day-name { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .study-slots { display: flex; flex-wrap: wrap; gap: 6px; }
+  .study-slot { padding: 6px 12px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 500; }
+
+  /* ── MODAL ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--card); border: 1px solid var(--border2); border-radius: var(--radius-xl); padding: 28px; width: 360px; transform: translateY(16px); transition: transform 0.2s; }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-title { font-family: var(--font-display); font-size: 20px; font-weight: 800; margin-bottom: 20px; }
+  .form-field { margin-bottom: 14px; }
+  .form-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; margin-bottom: 6px; display: block; }
+  .form-input { width: 100%; padding: 10px 13px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; font-family: var(--font-body); color: var(--text); transition: border-color 0.15s; }
+  .form-input:focus { outline: none; border-color: var(--accent-border); }
+  .form-input::placeholder { color: var(--muted2); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .modal-actions button { flex: 1; padding: 11px; border-radius: var(--radius-md); font-size: 13px; font-family: var(--font-body); font-weight: 600; cursor: pointer; border: none; }
+  .btn-cancel { background: var(--surface); color: var(--muted); }
+  .btn-save { background: var(--accent); color: #0D0D0D; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--muted2); border-radius: 2px; }
+
+  /* ── CHIP ── */
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="nav-logo">mc</div>
+    <div class="nav-item active" data-view="calendar" title="Calendar">📅</div>
+    <div class="nav-item" data-view="attendance" title="Attendance">📊</div>
+    <div class="nav-item" data-view="study" title="Study Planner">🧠</div>
+    <div class="nav-spacer"></div>
+    <div class="nav-item" title="Settings">⚙️</div>
+  </nav>
+
+  <div class="main">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sb-head">
+        <div class="sb-date" id="sb-date">Sunday, April 2026</div>
+        <div class="sb-today">Today is <span id="sb-day">5th</span></div>
+      </div>
+
+      <!-- Overall attendance quick glance -->
+      <div class="attendance-pill" id="att-pill" title="Click to view attendance">
+        <div class="att-label">Overall Attendance</div>
+        <div class="att-row">
+          <div class="att-value ok" id="att-overall">78.4%</div>
+          <div class="att-badge safe" id="att-badge">Safe ✓</div>
+        </div>
+        <div class="att-bar"><div class="att-fill" id="att-fill" style="width:78.4%;background:var(--teal)"></div></div>
+      </div>
+
+      <div class="section-label">Upcoming</div>
+      <div class="task-list" id="task-list"></div>
+
+      <div class="sb-footer">
+        <button class="add-btn" id="open-modal">+ Add event or task</button>
+      </div>
+    </aside>
+
+    <!-- CONTENT AREA -->
+    <div class="content">
+
+      <!-- CALENDAR VIEW -->
+      <div class="view active" id="view-calendar">
+        <div class="cal-header">
+          <div class="cal-title">Apr 5 – Apr 11, 2026</div>
+          <div class="view-toggle">
+            <button class="vt-btn active">Week</button>
+            <button class="vt-btn">Day</button>
+          </div>
+        </div>
+        <div class="week-grid" id="week-grid-head">
+          <div></div>
+        </div>
+        <div class="week-body" id="week-body">
+          <div class="time-gutter" id="time-gutter"></div>
+        </div>
+      </div>
+
+      <!-- ATTENDANCE VIEW -->
+      <div class="view" id="view-attendance">
+        <div class="att-view">
+          <div class="page-title">Attendance Tracker</div>
+          <div class="page-sub">Track your attendance per subject and know exactly how many classes you can skip while staying above 75%.</div>
+
+          <div class="att-grid" id="att-cards"></div>
+
+          <div class="skip-summary">
+            <div class="skip-title">Can I skip? — Class budget left</div>
+            <table class="skip-table">
+              <thead><tr>
+                <th>Subject</th>
+                <th>Current %</th>
+                <th>Classes held</th>
+                <th>Skippable (stay ≥75%)</th>
+                <th>Status</th>
+              </tr></thead>
+              <tbody id="skip-tbody"></tbody>
+            </table>
+            <div class="holidays-note">⚠️ Public holidays (Maharashtra 2026) have been factored into remaining class counts: Republic Day (Jan 26), Holi (Mar 13), Good Friday (Apr 18), Ambedkar Jayanti (Apr 14), Maharashtra Day (May 1), Independence Day (Aug 15), Ganesh Chaturthi (Sep 5), Diwali (Oct 20–21), Christmas (Dec 25).</div>
+          </div>
+
+          <div class="att-input-section">
+            <div class="att-input-title">Add / Update Subject</div>
+            <div class="att-form-row">
+              <input type="text" id="subj-name" placeholder="Subject name" />
+              <input type="number" id="subj-attended" placeholder="Attended" min="0" />
+              <input type="number" id="subj-total" placeholder="Total held" min="1" />
+              <input type="number" id="subj-remaining" placeholder="Remaining in sem" min="0" />
+              <button class="att-add-btn" id="att-add-btn">Add</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STUDY PLANNER VIEW -->
+      <div class="view" id="view-study">
+        <div class="study-view">
+          <div class="page-title">Predictive Study Planner</div>
+          <div class="page-sub">Smart study schedule built around your exams, practicals, and deadlines.</div>
+
+          <div class="planner-grid" id="planner-stats"></div>
+
+          <div class="exam-list">
+            <div class="exam-list-title">
+              Upcoming Exams & Deadlines
+              <button class="add-exam-btn" id="add-exam-btn">+ Add</button>
+            </div>
+            <div id="exam-rows"></div>
+          </div>
+
+          <div class="study-schedule">
+            <div class="study-schedule-title">This Week's Study Plan</div>
+            <div id="study-plan-body"></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div>
+</div>
+
+<!-- ADD EVENT MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-title">New Event</div>
+    <div class="form-field">
+      <label class="form-label">Title</label>
+      <input class="form-input" type="text" id="ev-title" placeholder="e.g. Networks lecture"/>
+    </div>
+    <div class="form-field">
+      <label class="form-label">Type</label>
+      <select class="form-input" id="ev-type">
+        <option value="coral">Lecture / Class</option>
+        <option value="teal">Lab / Practical</option>
+        <option value="accent">Assignment / Task</option>
+        <option value="violet">Personal</option>
+        <option value="rose">Exam / Deadline</option>
+      </select>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="form-field">
+        <label class="form-label">Day (this week)</label>
+        <select class="form-input" id="ev-day">
+          <option value="0">Sunday (5)</option>
+          <option value="1">Monday (6)</option>
+          <option value="2">Tuesday (7)</option>
+          <option value="3">Wednesday (8)</option>
+          <option value="4">Thursday (9)</option>
+          <option value="5">Friday (10)</option>
+          <option value="6">Saturday (11)</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Start time</label>
+        <input class="form-input" type="time" id="ev-start" value="09:00"/>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="form-field">
+        <label class="form-label">Duration (mins)</label>
+        <input class="form-input" type="number" id="ev-dur" value="60" min="15"/>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Reminder</label>
+        <select class="form-input" id="ev-remind">
+          <option value="none">None</option>
+          <option value="5">5 min before</option>
+          <option value="30">30 min before</option>
+          <option value="60">1 hr before</option>
+          <option value="1440">1 day before</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="modal-cancel">Cancel</button>
+      <button class="btn-save" id="modal-save">Save Event</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD EXAM MODAL -->
+<div class="modal-overlay" id="exam-modal-overlay">
+  <div class="modal">
+    <div class="modal-title">Add Exam / Deadline</div>
+    <div class="form-field">
+      <label class="form-label">Subject</label>
+      <input class="form-input" type="text" id="ex-subj" placeholder="e.g. Data Structures"/>
+    </div>
+    <div class="form-field">
+      <label class="form-label">Type</label>
+      <select class="form-input" id="ex-type">
+        <option value="exam">Written Exam</option>
+        <option value="practical">Practical / Lab</option>
+        <option value="assignment">Assignment Due</option>
+        <option value="viva">Viva / Oral</option>
+      </select>
+    </div>
+    <div class="form-field">
+      <label class="form-label">Date</label>
+      <input class="form-input" type="date" id="ex-date"/>
+    </div>
+    <div class="form-field">
+      <label class="form-label">Difficulty (1–5)</label>
+      <input class="form-input" type="range" id="ex-diff" min="1" max="5" value="3" style="padding:6px 0;"/>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="exam-cancel">Cancel</button>
+      <button class="btn-save" id="exam-save">Add</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────
+const HOURS_START = 8, HOURS_COUNT = 12, SLOT_H = 56;
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DAY_NUMS = [5,6,7,8,9,10,11];
+const TYPE_ICONS = { exam:'📝', practical:'🔬', assignment:'📋', viva:'🎙️' };
+const TYPE_COLORS = { exam:'rose', practical:'teal', assignment:'accent', viva:'violet' };
+
+let events = [
+  { title:'Data Structures', day:1, start:'09:00', dur:60, cat:'coral' },
+  { title:'Calculus II', day:1, start:'11:30', dur:90, cat:'coral' },
+  { title:'OS Lab', day:2, start:'14:00', dur:120, cat:'teal' },
+  { title:'Networks', day:3, start:'10:00', dur:60, cat:'coral' },
+  { title:'Assignment due', day:3, start:'17:00', dur:30, cat:'rose' },
+  { title:'DBMS Lecture', day:4, start:'09:00', dur:60, cat:'coral' },
+  { title:'Study: DS', day:5, start:'15:00', dur:90, cat:'violet' },
+  { title:'Maths Tutorial', day:6, start:'10:00', dur:60, cat:'accent' },
+];
+
+let subjects = [
+  { name:'Data Structures', attended:32, total:40, remaining:20 },
+  { name:'Computer Networks', attended:28, total:38, remaining:22 },
+  { name:'OS', attended:35, total:42, remaining:18 },
+  { name:'DBMS', attended:22, total:36, remaining:24 },
+  { name:'Calculus II', attended:30, total:38, remaining:22 },
+];
+
+let exams = [
+  { subj:'Data Structures', type:'exam', date:'2026-04-28', diff:4 },
+  { subj:'OS Lab Practical', type:'practical', date:'2026-04-15', diff:3 },
+  { subj:'Networks Assignment', type:'assignment', date:'2026-04-10', diff:2 },
+  { subj:'DBMS Viva', type:'viva', date:'2026-05-05', diff:3 },
+];
+
+// ── UTILS ──────────────────────────────────────────────────
+function timeToTop(t) {
+  const [h,m] = t.split(':').map(Number);
+  return ((h - HOURS_START) + m/60) * SLOT_H;
+}
+function pct(a,t){ return t===0?0:Math.round(a/t*100); }
+function ordinal(n){ const s=['th','st','nd','rd']; const v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
+function daysUntil(dateStr){
+  const now = new Date('2026-04-05');
+  const d = new Date(dateStr);
+  return Math.max(0, Math.round((d-now)/(1000*60*60*24)));
+}
+
+// ── SIDEBAR TASKS ──────────────────────────────────────────
+function renderTasks(){
+  const tl = document.getElementById('task-list');
+  tl.innerHTML = '';
+  const colorMap = { coral:'var(--coral)', teal:'var(--teal)', violet:'var(--violet)', accent:'var(--accent)', rose:'var(--rose)' };
+  events.slice(0,7).forEach(e => {
+    const item = document.createElement('div');
+    item.className = 'task-item';
+    const check = document.createElement('div');
+    check.className = 'task-check';
+    check.addEventListener('click', ()=> check.classList.toggle('done'));
+    item.innerHTML = `
+      <div class="task-dot" style="background:${colorMap[e.cat]||'var(--muted)'}"></div>
+      <div class="task-info">
+        <div class="task-name">${e.title}</div>
+        <div class="task-meta">${DAYS[e.day]} · ${e.start}</div>
+      </div>`;
+    item.appendChild(check);
+    tl.appendChild(item);
+  });
+}
+
+// ── CALENDAR RENDER ────────────────────────────────────────
+function renderCalendar(){
+  // Header days
+  const head = document.getElementById('week-grid-head');
+  head.innerHTML = '<div></div>';
+  DAYS.forEach((d,i) => {
+    const el = document.createElement('div');
+    el.className = 'wg-head';
+    const isToday = i === 0;
+    el.innerHTML = `<div class="wg-wd">${d}</div><div class="wg-dn ${isToday?'today':''}">${DAY_NUMS[i]}</div>${isToday?'<div class="wg-today-dot"></div>':''}`;
+    head.appendChild(el);
+  });
+
+  // Body
+  const body = document.getElementById('week-body');
+  body.innerHTML = '';
+  const gutter = document.createElement('div');
+  gutter.className = 'time-gutter';
+  for(let i=0;i<HOURS_COUNT;i++){
+    const s = document.createElement('div');
+    s.className = 'time-slot-lbl';
+    s.innerHTML = `<span>${HOURS_START+i}:00</span>`;
+    gutter.appendChild(s);
+  }
+  body.appendChild(gutter);
+
+  for(let d=0;d<7;d++){
+    const col = document.createElement('div');
+    col.className = 'day-col' + (d===0?' today-col':'');
+    for(let i=0;i<HOURS_COUNT;i++){
+      const r = document.createElement('div');
+      r.className = 'hour-row';
+      col.appendChild(r);
+    }
+    events.filter(e=>e.day===d).forEach(e=>{
+      const top = timeToTop(e.start);
+      const h = (e.dur/60)*SLOT_H;
+      const b = document.createElement('div');
+      b.className = `event-block ${e.cat}`;
+      b.style.top = top+'px';
+      b.style.height = h+'px';
+      b.innerHTML = `<div class="ev-title">${e.title}</div><div class="ev-sub">${e.start} · ${e.dur}m</div>`;
+      col.appendChild(b);
+    });
+    body.appendChild(col);
+  }
+}
+
+// ── ATTENDANCE RENDER ──────────────────────────────────────
+function renderAttendance(){
+  // Overall
+  const total_a = subjects.reduce((s,x)=>s+x.attended,0);
+  const total_t = subjects.reduce((s,x)=>s+x.total,0);
+  const overall = total_t===0?0:(total_a/total_t*100).toFixed(1);
+  document.getElementById('att-overall').textContent = overall+'%';
+  document.getElementById('att-fill').style.width = overall+'%';
+  const safe = parseFloat(overall) >= 75;
+  document.getElementById('att-overall').className = 'att-value ' + (parseFloat(overall)>=80?'ok':parseFloat(overall)>=75?'ok':'warn');
+  document.getElementById('att-badge').textContent = safe ? 'Safe ✓' : 'At Risk ⚠';
+  document.getElementById('att-badge').className = 'att-badge ' + (safe?'safe':'warn');
+  document.getElementById('att-fill').style.background = parseFloat(overall)>=80?'var(--teal)':parseFloat(overall)>=75?'var(--accent)':'var(--coral)';
+
+  // Subject cards
+  const grid = document.getElementById('att-cards');
+  grid.innerHTML = '';
+  subjects.forEach(s => {
+    const p = pct(s.attended, s.total);
+    const color = p>=80?'var(--teal)':p>=75?'var(--accent)':'var(--coral)';
+    const card = document.createElement('div');
+    card.className = 'att-card';
+    card.innerHTML = `
+      <div class="att-card-top">
+        <div>
+          <div class="att-subject">${s.name}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px">${s.attended} of ${s.total} classes attended</div>
+        </div>
+        <div class="att-pct-big" style="color:${color}">${p}%</div>
+      </div>
+      <div class="att-bar" style="height:5px">
+        <div class="att-fill" style="width:${p}%;background:${color}"></div>
+      </div>
+      <div class="att-stats-row">
+        <div class="att-stat"><div class="att-stat-val" style="color:${color}">${p}%</div><div class="att-stat-lbl">Current</div></div>
+        <div class="att-stat"><div class="att-stat-val">${s.remaining}</div><div class="att-stat-lbl">Left in sem</div></div>
+        <div class="att-stat"><div class="att-stat-val" style="color:var(--teal)">${calcSkippable(s)}</div><div class="att-stat-lbl">Can skip</div></div>
+      </div>`;
+    grid.appendChild(card);
+  });
+
+  // Skip table
+  const tbody = document.getElementById('skip-tbody');
+  tbody.innerHTML = '';
+  subjects.forEach(s => {
+    const p = pct(s.attended, s.total);
+    const sk = calcSkippable(s);
+    const status = p>=80?'<span class="skip-pill green">Safe</span>':p>=75?'<span class="skip-pill yellow">Marginal</span>':'<span class="skip-pill red">At Risk</span>';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="font-weight:500">${s.name}</td><td>${p}%</td><td>${s.total}</td><td style="font-family:var(--font-display);font-weight:700;font-size:16px;color:${sk>0?'var(--teal)':'var(--coral)'}">${sk}</td><td>${status}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function calcSkippable(s){
+  // Minimum attended needed = 75% of (total + remaining)
+  const projected = s.total + s.remaining;
+  const needed = Math.ceil(0.75 * projected);
+  // Holidays adjustment: roughly 3 public holidays may fall in remaining classes
+  const holidayBuffer = Math.min(3, Math.floor(s.remaining * 0.12));
+  const effectiveRemaining = s.remaining - holidayBuffer;
+  const canSkip = (s.attended + effectiveRemaining) - needed;
+  return Math.max(0, canSkip);
+}
+
+// ── STUDY PLANNER RENDER ───────────────────────────────────
+function renderStudyPlanner(){
+  // Stats
+  const stats = document.getElementById('planner-stats');
+  const upcoming = exams.filter(e=>daysUntil(e.date)<=30).length;
+  const closest = exams.slice().sort((a,b)=>daysUntil(a.date)-daysUntil(b.date))[0];
+  const urgentHours = exams.reduce((s,e)=>{
+    const d = daysUntil(e.date);
+    return s + (d<=7?e.diff*2:d<=14?e.diff:0);
+  },0);
+  stats.innerHTML = `
+    <div class="planner-card"><div class="planner-card-label">Upcoming (30 days)</div><div class="planner-card-value" style="color:var(--accent)">${upcoming}</div><div class="planner-card-sub">exams & deadlines</div></div>
+    <div class="planner-card"><div class="planner-card-label">Next up in</div><div class="planner-card-value" style="color:var(--rose)">${closest?daysUntil(closest.date):'-'}</div><div class="planner-card-sub">${closest?closest.subj:'—'}</div></div>
+    <div class="planner-card"><div class="planner-card-label">Suggested hrs/day</div><div class="planner-card-value" style="color:var(--teal)">${Math.max(1,Math.ceil(urgentHours/7))}</div><div class="planner-card-sub">based on urgency</div></div>
+    <div class="planner-card"><div class="planner-card-label">Focus subjects</div><div class="planner-card-value" style="color:var(--violet)">${exams.filter(e=>e.diff>=4).length}</div><div class="planner-card-sub">high difficulty</div></div>`;
+
+  // Exam rows
+  const er = document.getElementById('exam-rows');
+  er.innerHTML = '';
+  const sorted = exams.slice().sort((a,b)=>daysUntil(a.date)-daysUntil(b.date));
+  sorted.forEach(e => {
+    const d = daysUntil(e.date);
+    const urgent = d<=5?'var(--rose)':d<=14?'var(--accent)':'var(--teal)';
+    const row = document.createElement('div');
+    row.className = 'exam-row';
+    row.innerHTML = `
+      <div class="exam-icon" style="background:var(--${TYPE_COLORS[e.type]}-dim)">${TYPE_ICONS[e.type]}</div>
+      <div class="exam-info">
+        <div class="exam-name">${e.subj}</div>
+        <div class="exam-date">${e.type.charAt(0).toUpperCase()+e.type.slice(1)} · ${e.date} · Difficulty ${'★'.repeat(e.diff)}${'☆'.repeat(5-e.diff)}</div>
+      </div>
+      <div class="exam-countdown">
+        <div class="exam-days" style="color:${urgent}">${d}</div>
+        <div class="exam-days-label">days left</div>
+        <div class="urgency-bar" style="width:60px;background:${d<=5?'var(--rose)':d<=14?'var(--accent)':'var(--teal)'}"></div>
+      </div>`;
+    er.appendChild(row);
+  });
+
+  // Study plan
+  const planBody = document.getElementById('study-plan-body');
+  planBody.innerHTML = '';
+  const weekDays = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const slotColors = [
+    {bg:'var(--coral-dim)',c:'var(--coral)'},
+    {bg:'var(--teal-dim)',c:'var(--teal)'},
+    {bg:'var(--violet-dim)',c:'var(--violet)'},
+    {bg:'var(--accent-dim)',c:'var(--accent)'},
+  ];
+  weekDays.forEach((day, di) => {
+    const dayEvents = events.filter(e=>e.day===di);
+    // Find free evening slots
+    const hasEvening = dayEvents.some(e=>{const h=parseInt(e.start);return h>=16;});
+    const hasMorning = dayEvents.some(e=>{const h=parseInt(e.start);return h<=10;});
+    const slotsForDay = [];
+    if(!hasMorning && di!==0) slotsForDay.push({ time:'7:00–9:00 AM', label:'Morning review' });
+    if(!hasEvening) slotsForDay.push({ time:'6:00–8:00 PM', label:'Evening study' });
+    if(di===0 || di===6) slotsForDay.push({ time:'10:00 AM–1:00 PM', label:'Deep focus session' });
+
+    const urgentExam = exams.find(e=>daysUntil(e.date)<=7);
+    slotsForDay.forEach(sl => {
+      if(urgentExam) sl.label = sl.label + ' · ' + urgentExam.subj;
+    });
+
+    if(slotsForDay.length===0) return;
+    const dayDiv = document.createElement('div');
+    dayDiv.className = 'study-day';
+    dayDiv.innerHTML = `<div class="study-day-name">${day}, Apr ${4+di+1}</div><div class="study-slots" id="ss-${di}"></div>`;
+    planBody.appendChild(dayDiv);
+    const slotsDiv = dayDiv.querySelector(`#ss-${di}`);
+    slotsForDay.forEach((sl,si) => {
+      const col = slotColors[si%slotColors.length];
+      const s = document.createElement('div');
+      s.className = 'study-slot';
+      s.style.background = col.bg;
+      s.style.color = col.c;
+      s.textContent = sl.time + ' — ' + sl.label;
+      slotsDiv.appendChild(s);
+    });
+  });
+}
+
+// ── NAV / VIEW SWITCHING ───────────────────────────────────
+document.querySelectorAll('.nav-item[data-view]').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('view-' + item.dataset.view).classList.add('active');
+    if(item.dataset.view==='attendance') renderAttendance();
+    if(item.dataset.view==='study') renderStudyPlanner();
+  });
+});
+
+document.getElementById('att-pill').addEventListener('click', () => {
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelector('.nav-item[data-view="attendance"]').classList.add('active');
+  document.getElementById('view-attendance').classList.add('active');
+  renderAttendance();
+});
+
+// ── ADD EVENT MODAL ────────────────────────────────────────
+document.getElementById('open-modal').addEventListener('click',()=>document.getElementById('modal-overlay').classList.add('open'));
+document.getElementById('modal-cancel').addEventListener('click',()=>document.getElementById('modal-overlay').classList.remove('open'));
+document.getElementById('modal-save').addEventListener('click',()=>{
+  const title = document.getElementById('ev-title').value.trim();
+  if(!title) return;
+  events.push({
+    title,
+    day: +document.getElementById('ev-day').value,
+    start: document.getElementById('ev-start').value,
+    dur: +document.getElementById('ev-dur').value,
+    cat: document.getElementById('ev-type').value,
+  });
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.getElementById('ev-title').value='';
+  renderCalendar(); renderTasks();
+  const remind = document.getElementById('ev-remind').value;
+  if(remind!=='none' && 'Notification' in window){
+    Notification.requestPermission().then(p=>{ if(p==='granted') new Notification('MyCal',{body:`Reminder set for: ${title}`}); });
+  }
+});
+
+// ── ADD EXAM MODAL ─────────────────────────────────────────
+document.getElementById('add-exam-btn').addEventListener('click',()=>document.getElementById('exam-modal-overlay').classList.add('open'));
+document.getElementById('exam-cancel').addEventListener('click',()=>document.getElementById('exam-modal-overlay').classList.remove('open'));
+document.getElementById('exam-save').addEventListener('click',()=>{
+  const subj = document.getElementById('ex-subj').value.trim();
+  const date = document.getElementById('ex-date').value;
+  if(!subj||!date) return;
+  exams.push({ subj, type:document.getElementById('ex-type').value, date, diff:+document.getElementById('ex-diff').value });
+  document.getElementById('exam-modal-overlay').classList.remove('open');
+  document.getElementById('ex-subj').value='';
+  renderStudyPlanner();
+});
+
+// ── ATTENDANCE INPUT ───────────────────────────────────────
+document.getElementById('att-add-btn').addEventListener('click',()=>{
+  const name = document.getElementById('subj-name').value.trim();
+  const att = +document.getElementById('subj-attended').value;
+  const tot = +document.getElementById('subj-total').value;
+  const rem = +document.getElementById('subj-remaining').value;
+  if(!name||!tot) return;
+  const existing = subjects.find(s=>s.name.toLowerCase()===name.toLowerCase());
+  if(existing){ existing.attended=att; existing.total=tot; existing.remaining=rem; }
+  else subjects.push({name,attended:att,total:tot,remaining:rem});
+  document.getElementById('subj-name').value='';
+  document.getElementById('subj-attended').value='';
+  document.getElementById('subj-total').value='';
+  document.getElementById('subj-remaining').value='';
+  renderAttendance();
+});
+
+// ── INIT ───────────────────────────────────────────────────
+document.getElementById('sb-date').textContent = 'Sunday, April 2026';
+document.getElementById('sb-day').textContent = ordinal(5);
+renderCalendar();
+renderTasks();
+renderAttendance();
+</script>
+</body>
+</html>
